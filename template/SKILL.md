@@ -8,23 +8,23 @@ license: MIT
 
 # Example skill
 
-Bu dosya yeni bir skill başlatmak için şablondur. Kopyalarken klasör adını
-ve `name` alanını aynı yap.
+This file is a template for starting a new skill. When copying it, keep the
+folder name and the `name` field identical.
 
-## Ne zaman kullanılır
+## When to use
 
-- Tetikleyici durumu yaz.
-- Tetiklenmemesi gereken durumu yaz.
+- Describe the situation that triggers it.
+- Describe the situation where it should not trigger.
 
-## Adımlar
+## Steps
 
-1. Girdiyi kontrol et.
-2. İşi yap.
-3. Sonucu doğrula.
+1. Check the input.
+2. Do the work.
+3. Verify the result.
 
-## Kurallar
+## Rules
 
-- Yalnızca bu görev için gerekli talimatı yaz.
-- Uzun referansı `references/` altına koy.
-- Çalıştırılabilir kod gerekiyorsa `scripts/` altına koy ve kullanıcı
-  onayı olmadan çalıştırma.
+- Write only the instructions needed for this task.
+- Put long references under `references/`.
+- If runnable code is needed, put it under `scripts/` and do not run it
+  without the user's approval.

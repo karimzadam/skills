@@ -81,7 +81,7 @@ check_source() {
 
   if [ ! -f "$srcmd" ]; then
     if [ "$required" = "required" ]; then
-      bad "$rel: SOURCE.md yok (vendor skill)"
+      bad "$rel: SOURCE.md missing (vendor skill)"
     fi
     return 0
   fi
@@ -92,19 +92,19 @@ check_source() {
   date=$(kv Date "$srcmd")
   path=$(kv Path "$srcmd")
 
-  [ -n "$url" ]    || bad "$rel: SOURCE.md URL bos"
-  [ -n "$commit" ] || bad "$rel: SOURCE.md Commit bos"
-  [ -n "$path" ]   || bad "$rel: SOURCE.md Path bos"
-  [ -n "$date" ]   || warn "$rel: SOURCE.md Date bos"
+  [ -n "$url" ]    || bad "$rel: SOURCE.md URL is empty"
+  [ -n "$commit" ] || bad "$rel: SOURCE.md Commit is empty"
+  [ -n "$path" ]   || bad "$rel: SOURCE.md Path is empty"
+  [ -n "$date" ]   || warn "$rel: SOURCE.md Date is empty"
 
   case "$(printf '%s' "$commit" | tr '[:upper:]' '[:lower:]')" in
     ""|main|master|head|latest|*"*"*)
-      bad "$rel: Commit sabitlenmemis: '$commit'"
+      bad "$rel: Commit is not pinned: '$commit'"
       ;;
   esac
 
   case "$(printf '%s' "$lic" | tr '[:upper:]' '[:lower:]')" in
-    ""|unknown|belirsiz) bad "$rel: lisans belirsiz veya bos" ;;
+    ""|unknown|belirsiz) bad "$rel: license is unknown or empty" ;;
   esac
 
   case "$rel" in
@@ -120,11 +120,11 @@ check_source() {
       ' "$LOCK" 2>/dev/null)
 
       if [ -z "$lockline" ]; then
-        bad "$rel: vendor.lock'ta kayit yok ($vendpath)"
+        bad "$rel: no entry in vendor.lock ($vendpath)"
       else
         lockcommit=$(printf '%s' "$lockline" | awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3 }')
         if [ "$lockcommit" != "$commit" ]; then
-          bad "$rel: SOURCE.md Commit ($commit) ile vendor.lock ($lockcommit) uyusmuyor"
+          bad "$rel: SOURCE.md Commit ($commit) does not match vendor.lock ($lockcommit)"
         fi
       fi
       ;;
@@ -140,11 +140,11 @@ check_frontmatter() {
 
   first=$(head -n 1 "$file" | tr -d '\r')
   if [ "$first" != "---" ]; then
-    bad "$rel: dosya '---' ile baslamiyor (frontmatter yok)"
+    bad "$rel: file does not start with '---' (no frontmatter)"
     return
   fi
   if ! awk 'NR == 1 { next } $0 == "---" { found = 1; exit } END { exit !found }' "$file"; then
-    bad "$rel: frontmatter kapanisi yok"
+    bad "$rel: frontmatter is not closed"
     return
   fi
 
@@ -152,16 +152,16 @@ check_frontmatter() {
   desc=$(field description "$file")
 
   if [ -z "$name" ]; then
-    bad "$rel: 'name' bos"
+    bad "$rel: 'name' is empty"
   else
     if [ "$name" != "$base" ]; then
-      bad "$rel: name '$name' klasor adi '$base' ile ayni degil"
+      bad "$rel: name '$name' does not match folder name '$base'"
     fi
     if ! printf '%s' "$name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
-      bad "$rel: name kebab-case degil: $name"
+      bad "$rel: name is not kebab-case: $name"
     fi
     if printf '%s\n' "$NAMES" | grep -qxF "$name"; then
-      bad "$rel: ayni name baska bir skill'de de var: $name"
+      bad "$rel: duplicate name in another skill: $name"
     else
       NAMES="$NAMES$name
 "
@@ -169,13 +169,13 @@ check_frontmatter() {
   fi
 
   if [ -z "$desc" ]; then
-    bad "$rel: 'description' bos"
+    bad "$rel: 'description' is empty"
   else
     if [ "${#desc}" -lt 25 ]; then
-      warn "$rel: description cok kisa (${#desc} karakter)"
+      warn "$rel: description is too short (${#desc} characters)"
     fi
     if ! has_trigger "$desc"; then
-      warn "$rel: description ne zaman tetiklenecegini soylemiyor"
+      warn "$rel: description does not say when to trigger"
     fi
   fi
 
@@ -202,22 +202,22 @@ check_profiles() {
 
       case "$line" in
         own/*|vendor/*) ;;
-        *) bad "$pname:$lineno: yol own/ veya vendor/ ile baslamali: $line"; perr=1; continue ;;
+        *) bad "$pname:$lineno: path must start with own/ or vendor/: $line"; perr=1; continue ;;
       esac
 
       case "$line" in
-        *..*) bad "$pname:$lineno: '..' kullanilamaz: $line"; perr=1; continue ;;
+        *..*) bad "$pname:$lineno: '..' is not allowed: $line"; perr=1; continue ;;
       esac
 
       if [ ! -f "$LIBRARY/$line/SKILL.md" ]; then
-        bad "$pname:$lineno: skill yok: library/$line"
+        bad "$pname:$lineno: skill not found: library/$line"
         perr=1
         continue
       fi
 
       key=$(basename "$line" | tr '[:upper:]' '[:lower:]')
       case " $seen " in
-        *" $key "*) bad "$pname:$lineno: ayni isim iki kez: $(basename "$line")"; perr=1 ;;
+        *" $key "*) bad "$pname:$lineno: duplicate name: $(basename "$line")"; perr=1 ;;
         *) seen="$seen $key" ;;
       esac
     done < "$file"
@@ -231,8 +231,8 @@ check_profiles() {
 # ---------------------------------------------------------------- run
 
 if [ ! -d "$LIBRARY" ]; then
-  bad "library dizini yok: $LIBRARY"
-  printf '\n%d hata, %d uyari\n' "$ERR" "$WARN"
+  bad "library directory not found: $LIBRARY"
+  printf '\n%d errors, %d warnings\n' "$ERR" "$WARN"
   exit 1
 fi
 
@@ -247,9 +247,9 @@ rm -f /tmp/skills-validate-list.$$
 
 check_profiles
 
-printf '\n%d skill, %d hata, %d uyari\n' "$SKILLS" "$ERR" "$WARN"
+printf '\n%d skills, %d errors, %d warnings\n' "$SKILLS" "$ERR" "$WARN"
 if [ "$ERR" = 0 ]; then
-  printf 'Sorun yok.\n'
+  printf 'No problems found.\n'
   exit 0
 fi
 exit 1

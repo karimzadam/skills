@@ -1,5 +1,5 @@
 # design profile
-# Emil Kowalski'nin UI, animasyon ve etkileşim skill'leri.
+# Emil Kowalski's UI, animation, and interaction skills.
 vendor/emilkowalski/animate
 vendor/emilkowalski/animate-expo
 vendor/emilkowalski/animation-performance

@@ -9,46 +9,47 @@ license: MIT
 
 # Code review
 
-Bu skill mevcut kodu değiştirmek için değil, riski bulmak için kullanılır.
-Kullanıcı ayrıca istemedikçe kod değiştirme; bulguyu ve öneriyi yaz.
+Use this skill to find risk in existing code, not to change it. Do not modify
+code unless the user also asks; write the finding and the recommendation.
 
-## İnceleme sırası
+## Review order
 
-1. **Doğruluk.** Kod, iddia ettiği işi yapıyor mu? Sınır durumları,
-   `None`/boş değer, hata yolları ve eşzamanlılık kontrol edilir.
-2. **Regresyon.** Mevcut davranış bozuluyor mu? Çağrılan yerler ve
-   varsayılan değerler kontrol edilir.
-3. **Güvenlik.** Girdi doğrulama, yetki, dosya yolu, komut çalıştırma,
-   gizli bilgi ve ağ isteği kontrol edilir.
-4. **Test.** Yeni davranış test edilmiş mi? Test, hatayı gerçekten
-   yakalayacak mı, yoksa sadece kodu tekrar mı ediyor?
-5. **Okunabilirlik.** İsim, kapsam, yorum ve gereksiz karmaşıklık.
-   Zevk meselesi olan önerileri "tercih" olarak ayır.
+1. **Correctness.** Does the code do what it claims? Check edge cases,
+   `None`/empty values, error paths, and concurrency.
+2. **Regression.** Does existing behaviour break? Check call sites and
+   default values.
+3. **Security.** Check input validation, authorization, file paths, command
+   execution, secrets, and network requests.
+4. **Tests.** Is the new behaviour tested? Will the test actually catch the
+   bug, or does it merely restate the code?
+5. **Readability.** Names, scope, comments, and unnecessary complexity.
+   Separate taste-based suggestions as "preference".
 
-## Bulgu biçimi
+## Finding format
 
-Her bulgu için:
+For each finding:
 
 ```text
-[Seviye] Kısa başlık
-Yer: dosya:satır
-Kanıt: Sorunun görüldüğü kod veya davranış.
-Etki: Hangi durumda ne bozulur.
-Öneri: En küçük düzeltme.
+[Severity] Short title
+Where: file:line
+Evidence: The code or behaviour where the problem appears.
+Impact: What breaks, and under which conditions.
+Suggestion: The smallest fix.
 ```
 
-Seviyeler:
+Severities:
 
-- **Kritik:** Veri kaybı, güvenlik açığı veya çalışmayan ana akış.
-- **Yüksek:** Yaygın kullanılan yolda hata veya regresyon.
-- **Orta:** Sınır durumda hata, eksik test, bakımı zor kod.
-- **Düşük:** Okunabilirlik, tutarlılık, küçük sadeleştirme.
+- **Critical:** Data loss, security vulnerability, or a broken main flow.
+- **High:** A bug or regression on a commonly used path.
+- **Medium:** An edge-case bug, missing test, or hard-to-maintain code.
+- **Low:** Readability, consistency, or a small simplification.
 
-## Kurallar
+## Rules
 
-- Kanıt olmadan iddia etme. Emin değilsen "doğrulanmadı" yaz.
-- Aynı sorunu birden çok yerde tekrarlama; bir kez yaz, etkilenen yerleri say.
-- Övgü ve genel tavsiye ekleme. Yalnızca bulgu ve gerekçe yaz.
-- Test eksikliğini ayrı bulgu olarak yaz; "test yok" tek başına yeterli
-  değilse hangi davranışın test edilmediğini söyle.
-- Kullanıcı istemedikçe düzeltme uygulama; önce bulguları sun.
+- Do not claim without evidence. If unsure, write "unverified".
+- Do not repeat the same issue in several places; write it once and list the
+  affected locations.
+- Do not add praise or generic advice. Write only findings and reasoning.
+- Report missing tests as a separate finding; if "no tests" is not enough, say
+  which behaviour is untested.
+- Do not apply fixes unless the user asks; present the findings first.

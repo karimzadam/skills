@@ -1,28 +1,27 @@
 # skills
 
-Tek kaynak: bu depo. Profil değiştirince yalnız symlink'ler değişir;
-skill dosyaları kopyalanmaz, taşınmaz veya silinmez. Depo nerede durursa
-dursun script kendi konumunu bulur; aşağıdaki örneklerde `~/skills`
-kullanılıyor.
+One source of truth: this repository. Switching profiles only changes symlinks;
+skill files are never copied, moved, or deleted. The repository can live
+anywhere; the scripts locate themselves. The examples below use `~/skills`.
 
 ```text
-library/own/<skill>/SKILL.md      kendi ve uyarlanmış skill'ler
-library/vendor/<kaynak>/<skill>/  üçüncü taraf skill'ler + SOURCE.md
-profiles/<profil>.txt             her satır bir skill yolu
-template/                         yeni skill ve SOURCE.md şablonu
-skills-use                        profil aç / kapat / listele
-skills-validate                   frontmatter, isim, profil ve kaynak kontrolü
-skills-vendor-update              yeni vendor sürümünü diff + tarama ile incele
-vendor.lock                       sabitlenmiş vendor commit'leri
-AGENTS.md                         ortak ajan talimatları
-SECURITY.md                       statik inceleme sonuçları
-THIRD_PARTY_NOTICES.md            üçüncü taraf lisans ve kaynak kaydı
+library/own/<skill>/SKILL.md      local and adapted skills
+library/vendor/<source>/<skill>/  third-party skills + SOURCE.md
+profiles/<profile>.txt            one skill path per line
+template/                         new skill and SOURCE.md templates
+skills-use                        activate / deactivate / list profiles
+skills-validate                   check frontmatter, names, profiles and sources
+skills-vendor-update              inspect a new vendor release with diff + scan
+vendor.lock                       pinned vendor commits
+AGENTS.md                         shared agent instructions
+SECURITY.md                       static review results
+THIRD_PARTY_NOTICES.md            third-party licenses and provenance
 ```
 
-## Kurulum
+## Install
 
-Gereksinimler: `git` ve `bash` 3.2+. Linux ve macOS'ta çalışır; Windows'ta
-WSL kullan. Python, Node veya paket yöneticisi gerekmez.
+Requirements: `git` and `bash` 3.2+. Works on Linux and macOS; on Windows use
+WSL. No Python, Node, or package manager is required.
 
 ```sh
 git clone https://github.com/karimzadam/skills.git ~/skills
@@ -30,54 +29,53 @@ cd ~/skills
 ./skills-validate
 ```
 
-Doğrulama temizse bir profil seç:
+If validation is clean, pick a profile:
 
 ```sh
 ./skills-use coding
 ```
 
-Bu komut yalnız symlink kurar; skill dosyalarını hedef dizinlere kopyalamaz.
-Hangi profilin nereye bağlandığını görmek için:
+This only creates symlinks; skill files are not copied into the target
+directories. To see what is linked where:
 
 ```sh
 ./skills-use --list
 ```
 
-Ardından ajan oturumunu yeniden başlat. Çoğu araç skill listesini açılışta
-okur. Profil değiştirmek için aynı komutu yeni profille çalıştır; önceki
-profilin linkleri otomatik kaldırılır. Denemek için `--dry-run` ekle:
+Then restart your agent session. Most tools read their skill list at startup.
+To switch profiles, run the command with another profile; links from the
+previous profile are removed automatically. Use `--dry-run` to preview:
 
 ```sh
 ./skills-use --dry-run design
 ```
 
-Kaldırmak için:
+To remove everything this repository linked:
 
 ```sh
 ./skills-use --off
 ```
 
-`--off` yalnız bu depoya işaret eden symlink'leri siler; gerçek dosya ve
-klasörlere dokunmaz. Depoyu tamamen silmek istersen sonra `rm -rf ~/skills`
-çalıştırabilirsin.
+`--off` only removes symlinks that point into this repository. It never
+touches real files or directories. To remove the clone as well, run
+`rm -rf ~/skills` afterwards.
 
-### Kendi profilinizi yazmak
+### Writing your own profile
 
-`profiles/` altındaki dosyalar düz metindir; her satır `own/...` veya
-`vendor/...` ile başlayan bir skill yoludur. Boş satırlar ve `#` ile başlayan
-yorumlar yok sayılır. Yeni bir dosya ekleyip `./skills-use <ad>` ile
-etkinleştirebilirsin:
+Files under `profiles/` are plain text: one skill path per line, starting with
+`own/...` or `vendor/...`. Blank lines and lines starting with `#` are
+ignored. Add a file and activate it by name:
 
 ```sh
-cp profiles/coding.txt profiles/benim.txt
-$EDITOR profiles/benim.txt
-./skills-use benim
+cp profiles/coding.txt profiles/mine.txt
+$EDITOR profiles/mine.txt
+./skills-use mine
 ```
 
-`skills-use` profilin tamamını önce doğrular; tek satır bile hatalıysa hiçbir
-hedefte değişiklik yapmaz.
+`skills-use` validates the whole profile first. If a single line is invalid,
+it makes no changes in any target directory.
 
-### Güncelleme
+### Updating
 
 ```sh
 cd ~/skills
@@ -85,32 +83,32 @@ git pull
 ./skills-validate
 ```
 
-Symlink'ler aynı yolları gösterdiği için `git pull` sonrası yeniden bağlamak
-gerekmez; yalnız profil dosyası değiştiyse `./skills-use <ad>` çalıştır.
-Vendor skill'leri güncellemek için `./skills-vendor-update <kaynak> --commit
-<sha>` kullan ve çıkan diff'i incele.
+Symlinks point at the same paths, so `git pull` does not require relinking.
+Run `./skills-use <profile>` only when a profile file changed. To update a
+vendor skill, use `./skills-vendor-update <source> --commit <sha>` and review
+the diff it prints.
 
-## Hızlı kullanım
+## Quick start
 
 ```sh
 cd ~/skills
 ./skills-validate
-./skills-use coding          # coding profilini aç
-./skills-use design          # UI / animasyon profili
+./skills-use coding          # activate the coding profile
+./skills-use design          # UI / animation profile
 ./skills-use --dry-run coding
 ./skills-use --list
 ./skills-use --off
 ```
 
-Profil değiştirdikten sonra ajan oturumunu yeniden başlat. Çoğu araç skill
-listesini açılışta okur.
+Restart your agent session after switching profiles. Most tools read the
+skill list at startup.
 
-## Kullandığımız skill'ler
+## Active skills
 
-Aktif profillere giren skill'ler. Kütüphanede 40 skill var ve tamamı
-aşağıdaki profillerden en az birinde kullanılıyor.
+Skills that belong to the profiles below. The library contains 40 skills and
+every one of them is used by at least one profile.
 
-### `coding` — 14 skill
+### `coding` — 14 skills
 
 - `own/tdd`
 - `own/code-review`
@@ -127,7 +125,7 @@ aşağıdaki profillerden en az birinde kullanılıyor.
 - `vendor/mattpocock/to-tickets`
 - `vendor/mattpocock/writing-for-agents`
 
-### `design` — 20 skill
+### `design` — 20 skills
 
 - `vendor/emilkowalski/animate`
 - `vendor/emilkowalski/animate-expo`
@@ -150,14 +148,14 @@ aşağıdaki profillerden en az birinde kullanılıyor.
 - `vendor/emilkowalski/review-animations`
 - `vendor/emilkowalski/write-swift`
 
-### `writing` — 4 skill
+### `writing` — 4 skills
 
 - `own/doc-docx`
 - `own/doc-pdf`
 - `vendor/mattpocock/wait-what`
 - `vendor/mattpocock/writing-for-agents`
 
-### `docs` — 4 skill
+### `docs` — 4 skills
 
 - `own/doc-pdf`
 - `own/doc-docx`
@@ -168,32 +166,33 @@ aşağıdaki profillerden en az birinde kullanılıyor.
 
 - `own/skill-authoring`
 
-## Profil kuralları
+## Profile rules
 
-- `#` ile başlayan satırlar ve boş satırlar yok sayılır.
-- Yol `own/` veya `vendor/` ile başlamalı.
-- Klasör ve `SKILL.md` var olmalı.
-- Aynı skill adı bir profilde iki kez geçemez.
-- `..` kabul edilmez.
+- Lines starting with `#` and blank lines are ignored.
+- A path must start with `own/` or `vendor/`.
+- The folder and its `SKILL.md` must exist.
+- The same skill name cannot appear twice in one profile.
+- `..` is rejected.
 
-`skills-use` önce profilin tamamını doğrular. Tek satır hatalıysa hiçbir
-hedefte değişiklik yapmaz.
+`skills-use` validates the whole profile first. If a single line is invalid,
+it makes no changes in any target directory.
 
-## Yönetilen ve yönetilmeyen
+## Managed and unmanaged links
 
-`skills-use` yalnız bu depoya işaret eden symlink'lere dokunur.
+`skills-use` only touches symlinks that point into this repository.
 
-- Bu depoya işaret eden symlink: profile göre yenilenir veya kaldırılır.
-- Başka yere işaret eden symlink: dokunulmaz, "yabancı" olarak raporlanır.
-- Gerçek dosya veya klasör: dokunulmaz, uyarı verilir ve atlanır.
+- A symlink into this repository: refreshed or removed according to the profile.
+- A symlink pointing somewhere else: left alone and reported as "foreign".
+- A real file or directory: left alone, reported, and skipped.
 
-`--off` yalnız bu depoya ait linkleri kaldırır. Gerçek klasörleri silmez.
+`--off` only removes links owned by this repository. It never deletes real
+directories.
 
-## Hedef dizinler
+## Target directories
 
-30 Kasım 2026 tarihli resmî dokümana göre doğrulandı:
+Verified against the official documentation on 30 November 2026:
 
-| Araç | Dizin | Kaynak |
+| Tool | Directory | Source |
 |---|---|---|
 | Claude Code | `~/.claude/skills/` | code.claude.com/docs/en/skills |
 | OpenCode | `~/.config/opencode/skills/` | opencode.ai/docs/skills |
@@ -201,47 +200,48 @@ hedefte değişiklik yapmaz.
 | Gemini CLI | `~/.agents/skills/` (alias) | geminicli.com/docs/cli/skills |
 | Cursor | `~/.agents/skills/` (alias) | cursor.com/docs/skills |
 
-Üç dizin beş aracı kapsar. `~/.gemini/skills` ve `~/.cursor/skills` ayrıca
-bağlanmaz; aynı skill iki kez görünmesin diye.
+Three directories cover five tools. `~/.gemini/skills` and `~/.cursor/skills`
+are deliberately not linked as well, so the same skill does not appear twice.
 
-Doğrulanamadığı için listeye alınmayanlar: Windsurf, Cline, Continue, Zed,
-JetBrains AI, Aider.
+Not included because they could not be verified: Windsurf, Cline, Continue,
+Zed, JetBrains AI, Aider.
 
-Gemini CLI 18 Haziran 2026'dan beri Antigravity'ye geçiş sürecinde. Mevcut
-kurulumlar için `~/.agents/skills` alias'ı geçerli; Antigravity'nin ayrı skill
-yolu doğrulanmadığı için eklenmedi.
+Gemini CLI has been migrating to Antigravity since 18 June 2026. The
+`~/.agents/skills` alias is valid for existing setups; Antigravity's separate
+skill path is not verified, so it is not included.
 
 ### Windows / WSL
 
-Symlink native Windows'ta ek izin ister. WSL içinde çalıştır ve depoyu Linux
-tarafında tut. Windows kabuğundan çalıştırma.
+Symlinks require extra privileges on native Windows. Run inside WSL and keep
+the repository on the Linux side. Do not run it from a Windows shell.
 
-## Vendor kaynakları
+## Vendor sources
 
-| Kaynak | Skill sayısı | Lisans | Commit |
+| Source | Skill count | License | Commit |
 |---|---|---|---|
-| `anthropics/skills` | 5 (own'a uyarlandı) | Apache-2.0 | `e4bb5d960d87126ff3b3a8af1a104b7db67560ba` |
+| `anthropics/skills` | 5 (adapted into own) | Apache-2.0 | `e4bb5d960d87126ff3b3a8af1a104b7db67560ba` |
 | `mattpocock/skills` | 13 | MIT | `9d775f407fb793553675fbe2c12749c89263825d` |
 | `emilkowalski/skills` | 20 | MIT | `cdc447ac47ade70daa931b5134a56f9ba0b26e95` |
 
-Vendor klasör adları kaynak adlarıyla aynı; isim çakışması yok. Kaynaktaki 27
-Matt Pocock skill'inden 13'ü tutuldu; 14'ü çıkarıldı:
+Vendor folder names match upstream; there are no name collisions. Of the 27
+Matt Pocock skills in the source, 13 were kept and 14 were dropped:
 
-- `tdd`, `code-review`, `prototype`: `own/tdd`, `own/code-review` ve
-  `emilkowalski/prototype` ile aynı işi yapıyor.
-- `wizard`, `setup-matt-pocock-skills`: `.env`, secret ve proje ayarı yazıyor.
-- `triage`, `wayfinder`, `implement-spec`: issue tracker ve `/to-spec` akışına
-  bağlı.
+- `tdd`, `code-review`, `prototype`: duplicate the work of `own/tdd`,
+  `own/code-review` and `emilkowalski/prototype`.
+- `wizard`, `setup-matt-pocock-skills`: write `.env` values, secrets, and
+  project configuration.
+- `triage`, `wayfinder`, `implement-spec`: depend on an issue tracker and the
+  `/to-spec` flow.
 - `ask-matt`, `grill-with-docs`, `improve-codebase-architecture`, `handoff`,
-  `teach`, `to-questionnaire`: kullanılmayan router ve yardımcı skill'ler.
+  `teach`, `to-questionnaire`: unused routers and helper skills.
 
-Her vendor skill'in yanında `SOURCE.md` var; kaynak commit, lisans, tarih ve
-değişiklik orada yazılı. Kaynak lisans dosyaları
-`library/vendor/<kaynak>/LICENSE` altında tutuluyor.
+Every vendor skill has a `SOURCE.md` recording the source commit, license,
+date, and changes. Upstream license files are kept at
+`library/vendor/<source>/LICENSE`.
 
-### Anthropic kaynaklı own skill'ler
+### Anthropic-derived own skills
 
-| Bizdeki ad | Kaynak | Lisans |
+| Local name | Source | License |
 |---|---|---|
 | `doc-pdf` | `skills/pdf` | Apache-2.0 |
 | `doc-docx` | `skills/docx` | Apache-2.0 |
@@ -249,62 +249,64 @@ değişiklik orada yazılı. Kaynak lisans dosyaları
 | `doc-xlsx` | `skills/xlsx` | Apache-2.0 |
 | `skill-authoring` | `skills/skill-creator` | Apache-2.0 |
 
-İsimler ve description'lar bize göre daraltıldı; script'ler ve referanslar
-değiştirilmedi. Her klasörde `SOURCE.md` ve upstream `LICENSE.txt` var.
+Names and descriptions were narrowed for this setup; scripts and references
+were not modified. Each folder contains a `SOURCE.md` and the upstream
+`LICENSE.txt`.
 
-Not: `~/.agents/skills` içinde duran `pdf`, `docx`, `xlsx`, `pptx`,
-`skill-creator` klasörleri OpenAI/Codex'in "Proprietary" lisanslı sürümleridir.
-Bu depoya alınmadılar ve taşınmadılar.
+Note: the `pdf`, `docx`, `xlsx`, `pptx`, and `skill-creator` folders in
+`~/.agents/skills` are OpenAI/Codex "Proprietary" licensed versions. They are
+not included or moved into this repository.
 
-## Üçüncü taraf politikası
+## Third-party policy
 
-Vendor skill'i güvenilmez veri sayılır.
+A vendor skill is treated as untrusted data.
 
-1. Kaynağı sabit commit'te al; `main` kullanma.
-2. Bütün dosyaları oku; hiçbirini çalıştırma.
-3. Statik tarama yap: `./skills-vendor-update --scan <dizin>`.
-4. Lisansı kontrol et. Belirsiz veya yeniden dağıtıma kapalıysa alma.
-5. İsim çakışırsa kaynak önekini kullan.
-6. `SOURCE.md` yaz ve `vendor.lock` satırını ekle.
-7. Skill'i profile ancak kullanıcı onayıyla ekle.
+1. Take the source at a pinned commit; never use `main`.
+2. Read every file; run none of them.
+3. Run a static scan: `./skills-vendor-update --scan <directory>`.
+4. Check the license. Do not include unclear or non-redistributable content.
+5. If a name collides, use a source prefix.
+6. Write `SOURCE.md` and add the `vendor.lock` line.
+7. Add the skill to a profile only with the user's approval.
 
-Tarama şunları arar: talimat ezme, `curl | sh`, base64/`eval` gizleme,
-SSH/`.env`/token erişimi, ağ çıkışı, yetki yükseltme, yıkıcı silme ve uzun
-kodlanmış blob. Kritik bulgu varsa skill etkinleştirilmez.
+The scan looks for prompt injection, `curl | sh`, base64/`eval` hiding,
+SSH/`.env`/token access, network egress, privilege escalation, destructive
+deletion, and long encoded blobs. A critical finding blocks activation.
 
-### Vendor güncelleme
+### Updating a vendor skill
 
 ```sh
-./skills-vendor-update <kaynak> --commit <sha>
+./skills-vendor-update <source> --commit <sha>
 ```
 
-Geçici dizine klonlar, mevcut kopyayla diff'i gösterir ve yeni sürümü yeniden
-tarar. `library/` veya `vendor.lock` otomatik değişmez.
+It clones into a temporary directory, shows the diff against the current copy,
+and re-scans the new version. It does not change `library/` or `vendor.lock`
+automatically.
 
-## Doğrulama
+## Validation
 
-`skills-validate` şunları kontrol eder:
+`skills-validate` checks:
 
-- `SKILL.md` frontmatter'ı doğru açılıp kapanıyor mu
-- `name` var mı, kebab-case mi, klasör adıyla aynı mı
-- `description` dolu mu, çok kısa mı, ne zaman tetikleneceğini söylüyor mu
-- aynı `name` iki skill'de var mı
-- profil yolları mevcut mu, `..` içeriyor mu, aynı isim tekrar ediyor mu
-- vendor skill'de `SOURCE.md` var mı
-- `SOURCE.md` içinde URL, Commit, License, Date, Path dolu mu
-- commit sabit mi, `vendor.lock` ile uyuşuyor mu
-- lisans boş veya `unknown` mu
+- `SKILL.md` frontmatter opens and closes correctly
+- `name` exists, is kebab-case, and matches the folder name
+- `description` is present, not too short, and says when to trigger
+- the same `name` does not appear in two skills
+- profile paths exist, contain no `..`, and have no duplicate names
+- vendor skills have a `SOURCE.md`
+- `SOURCE.md` has URL, Commit, License, Date, and Path filled in
+- the commit is pinned and matches `vendor.lock`
+- the license is not empty or `unknown`
 
-Hata varsa çıkış kodu 1; uyarılar çıkış kodunu değiştirmez.
+Exit code is 1 on errors; warnings do not change the exit code.
 
-## Taşınabilirlik
+## Portability
 
-Bash 3.2+, Linux ve macOS. `readlink -f`, `mapfile`, associative array ve
-GNU'ya özgü bayrak kullanılmaz. Test için `HOME`, `SKILLS_ROOT` ve
-`SKILLS_STATE` değiştirilebilir.
+Bash 3.2+, Linux and macOS. The scripts avoid `readlink -f`, `mapfile`,
+associative arrays, and GNU-only flags. `HOME`, `SKILLS_ROOT`, and
+`SKILLS_STATE` can be overridden for testing.
 
-## Lisans
+## License
 
-Script'ler ve kendi skill'ler MIT. Uyarlanmış Anthropic skill'leri Apache-2.0;
-vendor skill'ler MIT. Ayrıntı `THIRD_PARTY_NOTICES.md` ve `SOURCE.md`
-dosyalarında.
+The scripts and local skills are MIT. Adapted Anthropic skills are
+Apache-2.0; vendor skills are MIT. See `THIRD_PARTY_NOTICES.md` and the
+`SOURCE.md` files for details.

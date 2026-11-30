@@ -23,18 +23,18 @@ LOCK="$ROOT/vendor.lock"
 
 say()  { printf '%s\n' "$*"; }
 head2() { printf '\n== %s\n' "$*"; }
-fail() { printf 'HATA   %s\n' "$*" >&2; }
+fail() { printf 'ERROR  %s\n' "$*" >&2; }
 
 usage() {
   cat <<'EOF'
 Usage: skills-vendor-update --scan <dir>
        skills-vendor-update <source> [--commit <sha>]
 
-  --scan <dir>     bir klasoru statik guvenlik taramasindan gecirir
-  <source>         library/vendor/<source> altindaki skill'ler icin yeni surum diff'i
-  --commit <sha>   vendor.lock yerine bu commit ile karsilastirir
+  --scan <dir>     run a static security scan on a directory
+  <source>         diff a new version for skills under library/vendor/<source>
+  --commit <sha>   compare against this commit instead of vendor.lock
 
-Varsayilan olarak hicbir dosya degistirilmez.
+By default no file is changed.
 EOF
 }
 
@@ -44,7 +44,7 @@ EOF
 scan_dir() {
   target="$1"
   if [ ! -d "$target" ]; then
-    fail "dizin yok: $target"
+    fail "directory not found: $target"
     return 1
   fi
 
@@ -53,7 +53,7 @@ scan_dir() {
     -o -name '*.yaml' -o -name '*.yml' -o -name '*.toml' -o -name '*.txt' \) 2>/dev/null)
 
   if [ -z "$files" ]; then
-    say "  (taranacak dosya yok)"
+    say "  (no files to scan)"
     return 0
   fi
 
@@ -64,7 +64,7 @@ scan_dir() {
   out=$(grep -rniE "$pat_inject" $files 2>/dev/null)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] talimat ezme / prompt injection ifadesi:"
+    say "  [HIGH] instruction override / prompt injection phrase:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -73,7 +73,7 @@ scan_dir() {
   out=$(grep -rniE "$pat_pipe" $files 2>/dev/null)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] uzaktan indirip dogrudan calistirma (curl|sh):"
+    say "  [HIGH] download and execute directly (curl|sh):"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -82,7 +82,7 @@ scan_dir() {
   out=$(grep -rniE "$pat_obf" $files 2>/dev/null)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] gizlenmis veya dinamik kod calistirma:"
+    say "  [HIGH] obfuscated or dynamic code execution:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -91,7 +91,7 @@ scan_dir() {
   out=$(grep -rniE "$pat_secret" $files 2>/dev/null)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] kimlik bilgisi / gizli anahtar erisimi:"
+    say "  [HIGH] credential / secret access:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -99,7 +99,7 @@ scan_dir() {
   pat_net='curl[[:space:]]|wget[[:space:]]|nc[[:space:]]+-|netcat|scp[[:space:]]|rsync[[:space:]].*:|requests\.|urllib\.request|urlopen|socket\.|http\.client|aiohttp'
   out=$(grep -rniE "$pat_net" $files 2>/dev/null)
   if [ -n "$out" ]; then
-    say "  [ORTA]  ag istegi (baglam kontrol edilmeli):"
+    say "  [MEDIUM] network request (inspect context):"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -108,7 +108,7 @@ scan_dir() {
   out=$(grep -rniE "$pat_priv" $files 2>/dev/null)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] genis yetki / ayricalik yukseltme:"
+    say "  [HIGH] broad permissions / privilege escalation:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -117,7 +117,7 @@ scan_dir() {
   out=$(grep -rniE "$pat_rm" $files 2>/dev/null)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] yikici silme komutu:"
+    say "  [HIGH] destructive delete command:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
@@ -125,15 +125,15 @@ scan_dir() {
   out=$(grep -rnE '[A-Za-z0-9+/]{120,}={0,2}' $files 2>/dev/null | cut -c1-120)
   if [ -n "$out" ]; then
     hits=$((hits + 1))
-    say "  [YUKSEK] uzun base64 benzeri blob:"
+    say "  [HIGH] long base64-like blob:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 
   if [ "$hits" = 0 ]; then
-    say "  Temiz: bilinen desenlerden hicbiri bulunmadi."
+    say "  Clean: none of the known patterns matched."
   else
     say ""
-    say "  $hits kritik bulgu. Bu skill etkinlestirilmez; once elle incele."
+    say "  $hits critical findings. Do not enable this skill; review it manually first."
   fi
   return 0
 }
@@ -180,13 +180,13 @@ while [ $# -gt 0 ]; do
       COMMIT="$1"
       ;;
     -h|--help) usage; exit 0 ;;
-    -*) fail "bilinmeyen bayrak: $1"; usage >&2; exit 2 ;;
+    -*) fail "unknown flag: $1"; usage >&2; exit 2 ;;
     *)
       if [ -n "$SOURCE" ] && [ "$MODE" != "scan" ]; then
-        fail "tek kaynak alinir"
+        fail "only one source allowed"
         exit 2
       fi
-      [ "$MODE" = "scan" ] && { fail "tek dizin alinir"; exit 2; }
+      [ "$MODE" = "scan" ] && { fail "only one directory allowed"; exit 2; }
       SOURCE="$1"
       ;;
   esac
@@ -194,7 +194,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ "$MODE" = "scan" ]; then
-  head2 "Taranan: $SOURCE"
+  head2 "Scanning: $SOURCE"
   scan_dir "$SOURCE"
   exit 0
 fi
@@ -205,8 +205,8 @@ if [ -z "$SOURCE" ]; then
 fi
 
 if [ ! -d "$VENDOR/$SOURCE" ]; then
-  fail "kaynak yok: library/vendor/$SOURCE"
-  say "Mevcut kaynaklar:"
+  fail "source not found: library/vendor/$SOURCE"
+  say "Available sources:"
   for d in "$VENDOR"/*; do
     [ -d "$d" ] && say "  $(basename "$d")"
   done
@@ -222,7 +222,7 @@ for d in "$VENDOR/$SOURCE"/*; do
   url=$(lock_url "$rel")
   old=$(lock_commit "$rel")
   if [ -z "$url" ] || [ -z "$old" ]; then
-    fail "$rel: vendor.lock kaydi eksik (url='$url' commit='$old')"
+    fail "$rel: vendor.lock entry is incomplete (url='$url' commit='$old')"
     continue
   fi
   entries="$entries$rel|$url|$old|$name
@@ -230,11 +230,11 @@ for d in "$VENDOR/$SOURCE"/*; do
 done
 
 if [ -z "$entries" ]; then
-  fail "vendor.lock'ta bu kaynak icin gecerli kayit yok"
+  fail "no valid vendor.lock entries for this source"
   exit 1
 fi
 
-command -v git >/dev/null 2>&1 || { fail "git gerekli"; exit 1; }
+command -v git >/dev/null 2>&1 || { fail "git is required"; exit 1; }
 
 TMP=$(mktemp -d 2>/dev/null || mktemp -d -t skillsvendor)
 trap 'rm -rf "$TMP"' EXIT INT TERM
@@ -244,22 +244,22 @@ printf '%s' "$entries" | while IFS='|' read -r rel url old name; do
   new=${COMMIT:-$old}
 
   head2 "$rel"
-  say "  eski commit : $old"
-  say "  yeni commit : $new"
+  say "  old commit : $old"
+  say "  new commit : $new"
   say "  url         : $url"
 
   if [ "$new" = "$old" ]; then
-    say "  Ayni commit; karsilastirilacak yeni surum yok."
+    say "  Same commit; no new version to compare."
     continue
   fi
 
   work="$TMP/$name"
   if ! git clone --quiet --filter=blob:none --no-checkout "$url" "$work" 2>/dev/null; then
-    fail "  klonlanamadi: $url"
+    fail "  clone failed: $url"
     continue
   fi
   if ! ( cd "$work" && git fetch --quiet origin "$new" 2>/dev/null ); then
-    fail "  commit bulunamadi: $new"
+    fail "  commit not found: $new"
     continue
   fi
   ( cd "$work" && git checkout --quiet "$new" 2>/dev/null )
@@ -272,17 +272,17 @@ printf '%s' "$entries" | while IFS='|' read -r rel url old name; do
   fi
 
   say ""
-  say "  --- diff (mevcut -> yeni) ---"
+  say "  --- diff (current -> new) ---"
   diff -ru "$VENDOR/$SOURCE/$name" "$srcdir" 2>/dev/null | sed 's/^/  /' | head -n 200
-  say "  --- diff sonu ---"
+  say "  --- end of diff ---"
 
-  head2 "Guvenlik taramasi: yeni surum"
+  head2 "Security scan: new version"
   scan_dir "$srcdir"
 
   say ""
-  say "  Bu adimdan sonra hicbir sey otomatik degismedi."
-  say "  Onaylarsan: dosyalari kopyala, SOURCE.md Commit alanini $new yap,"
-  say "  vendor.lock'ta ilgili satirin 3. alanini $new yap."
+  say "  Nothing was changed automatically after this step."
+  say "  If approved: copy the files, set SOURCE.md Commit to $new,"
+  say "  and set field 3 of the matching vendor.lock line to $new."
 done
 
 exit 0

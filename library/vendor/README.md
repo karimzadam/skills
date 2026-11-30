@@ -1,21 +1,21 @@
 # Vendor skills
 
-Bu klasör üçüncü taraf skill'ler için ayrılmıştır.
+This directory is reserved for third-party skills.
 
-Yerleşim:
+Layout:
 
 ```text
-library/vendor/<kaynak>/<skill>/SKILL.md
-library/vendor/<kaynak>/<skill>/SOURCE.md
-library/vendor/<kaynak>/<skill>/LICENSE*
+library/vendor/<source>/<skill>/SKILL.md
+library/vendor/<source>/<skill>/SOURCE.md
+library/vendor/<source>/<skill>/LICENSE*
 ```
 
-Kurallar:
+Rules:
 
-- Kaynak sabit commit'te alınır; `main`, `master` veya `latest` kullanılmaz.
-- Skill'in bütün dosyaları okunur, hiçbir script çalıştırılmaz.
-- `skills-vendor-update --scan <dizin>` ile statik tarama yapılır.
-- Lisansı belirsiz veya yeniden dağıtıma kapalı skill eklenmez.
-- İsim çakışırsa `<kaynak>-<ad>` kullanılır ve `name` klasörle eşleşir.
-- `SOURCE.md` ve `vendor.lock` aynı commit'i göstermelidir.
-- Skill profile ancak kullanıcı onayıyla eklenir.
+- Take the source at a pinned commit; never use `main`, `master`, or `latest`.
+- Read every file in the skill; never run any script.
+- Run a static scan with `skills-vendor-update --scan <directory>`.
+- Do not add a skill whose license is unclear or forbids redistribution.
+- If a name collides, use `<source>-<name>` and make `name` match the folder.
+- `SOURCE.md` and `vendor.lock` must point at the same commit.
+- Add a skill to a profile only with the user's approval.

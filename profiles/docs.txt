@@ -1,7 +1,7 @@
 # docs profile
-# Belge biçimleriyle çalışma: PDF, Word, sunum, tablo.
-# Not: doc-docx ve doc-pptx içinde belgelenmiş python3 -c örnekleri var;
-# etkinleştirmeden önce SECURITY.md'ye bak.
+# Working with document formats: PDF, Word, slides, spreadsheets.
+# Note: doc-docx and doc-pptx contain documented python3 -c examples;
+# see SECURITY.md before enabling them.
 own/doc-pdf
 own/doc-docx
 own/doc-pptx

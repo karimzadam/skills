@@ -1,5 +1,5 @@
 # coding profile
-# Günlük kod işleri. Matt Pocock setinden seçilmiş parçalar.
+# Daily coding work. Selected pieces from the Matt Pocock set.
 own/tdd
 own/code-review
 vendor/mattpocock/codebase-design

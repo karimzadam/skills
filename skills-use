@@ -48,16 +48,16 @@ Usage: skills-use <profile> [--dry-run]
        skills-use --off [--dry-run]
        skills-use --list
 
-  <profile>   profiles/<profile>.txt dosyasini uygular
-  --off       bu depoya isaret eden tum symlink'leri kaldirir
-  --list      hedef dizinlerdeki baglantilari gosterir
-  --dry-run   hicbir sey degistirmeden yapilacaklari yazar
+  <profile>   apply profiles/<profile>.txt
+  --off       remove every symlink that points into this repo
+  --list      show links in the target directories
+  --dry-run   print actions without changing anything
 EOF
 }
 
 say()  { printf '%s\n' "$*"; }
-warn() { printf 'UYARI  %s\n' "$*" >&2; WARNINGS=$((WARNINGS + 1)); }
-fail() { printf 'HATA   %s\n' "$*" >&2; }
+warn() { printf 'WARN   %s\n' "$*" >&2; WARNINGS=$((WARNINGS + 1)); }
+fail() { printf 'ERROR  %s\n' "$*" >&2; }
 
 trim() {
   printf '%s' "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
@@ -92,13 +92,13 @@ while [ $# -gt 0 ]; do
       break
       ;;
     -*)
-      fail "bilinmeyen bayrak: $1"
+      fail "unknown flag: $1"
       usage >&2
       exit 2
       ;;
     *)
       if [ -n "$PROFILE" ]; then
-        fail "tek profil alinir: $PROFILE ve $1"
+        fail "only one profile allowed: $PROFILE and $1"
         exit 2
       fi
       PROFILE="$1"
@@ -113,14 +113,14 @@ if [ "$MODE" = "apply" ] && [ -z "$PROFILE" ]; then
 fi
 
 if [ "$MODE" != "apply" ] && [ -n "$PROFILE" ]; then
-  fail "--off ve --list profil adi almaz: $PROFILE"
+  fail "--off and --list do not take a profile name: $PROFILE"
   exit 2
 fi
 
 # ------------------------------------------------------------- validation
 
 LIB_REAL=$(cd "$LIBRARY" 2>/dev/null && pwd -P) || {
-  fail "library bulunamadi: $LIBRARY"
+  fail "library not found: $LIBRARY"
   exit 1
 }
 
@@ -130,7 +130,7 @@ add_entry() {
   key=$(lower "$name")
   case " $SEEN " in
     *" $key "*)
-      fail "ayni isim iki kez: $name"
+      fail "duplicate name: $name"
       return 1
       ;;
   esac
@@ -143,9 +143,9 @@ add_entry() {
 load_profile() {
   file="$PROFILES/$PROFILE.txt"
   if [ ! -f "$file" ]; then
-    fail "profil yok: profiles/$PROFILE.txt"
+    fail "profile not found: profiles/$PROFILE.txt"
     if [ -d "$PROFILES" ]; then
-      say "Mevcut profiller:"
+      say "Available profiles:"
       for p in "$PROFILES"/*.txt; do
         [ -e "$p" ] || continue
         say "  $(basename "$p" .txt)"
@@ -154,8 +154,8 @@ load_profile() {
     exit 1
   fi
 
-  say "Profil: $PROFILE  ($file)"
-  say "Skill'ler:"
+  say "Profile: $PROFILE  ($file)"
+  say "Skills:"
 
   ok=1
   lineno=0
@@ -169,7 +169,7 @@ load_profile() {
     case "$line" in
       own/*|vendor/*) ;;
       *)
-        fail "satir $lineno: yol own/ veya vendor/ ile baslamali: $line"
+        fail "line $lineno: path must start with own/ or vendor/: $line"
         ok=0
         continue
         ;;
@@ -177,7 +177,7 @@ load_profile() {
 
     case "$line" in
       *..*)
-        fail "satir $lineno: '..' kullanilamaz: $line"
+        fail "line $lineno: '..' is not allowed: $line"
         ok=0
         continue
         ;;
@@ -185,7 +185,7 @@ load_profile() {
 
     src="$LIBRARY/$line"
     if [ ! -d "$src" ] || [ ! -f "$src/SKILL.md" ]; then
-      fail "satir $lineno: skill bulunamadi veya SKILL.md yok: library/$line"
+      fail "line $lineno: skill not found or SKILL.md missing: library/$line"
       ok=0
       continue
     fi
@@ -194,7 +194,7 @@ load_profile() {
     case "$real" in
       "$LIB_REAL"/*) ;;
       *)
-        fail "satir $lineno: library disina cikiyor: $line"
+        fail "line $lineno: path escapes library: $line"
         ok=0
         continue
         ;;
@@ -206,7 +206,7 @@ load_profile() {
   done < "$file"
 
   if [ "$ok" != 1 ]; then
-    fail "dogrulama basarisiz; hicbir degisiklik yapilmadi"
+    fail "validation failed; no changes were made"
     exit 1
   fi
 }
@@ -234,7 +234,7 @@ apply_target() {
     if [ "$DRY" = 1 ]; then
       say "[dry-run] mkdir -p $dir"
     else
-      mkdir -p "$dir" || { fail "olusturulamadi: $dir"; return 1; }
+      mkdir -p "$dir" || { fail "could not create: $dir"; return 1; }
     fi
   fi
 
@@ -258,30 +258,30 @@ apply_target() {
             continue
           fi
           if [ "$DRY" = 1 ]; then
-            say "[dry-run] yeniden bagla $path -> $desired"
+            say "[dry-run] relink $path -> $desired"
           else
-            rm -- "$path" && ln -s "$desired" "$path" || { fail "yeniden baglanamadi: $path"; skipped=$((skipped + 1)); continue; }
-            say "yeniden baglandi  $name"
+            rm -- "$path" && ln -s "$desired" "$path" || { fail "could not relink: $path"; skipped=$((skipped + 1)); continue; }
+            say "relinked         $name"
           fi
           created=$((created + 1))
         else
           if [ "$DRY" = 1 ]; then
-            say "[dry-run] kaldir $path"
+            say "[dry-run] remove $path"
           else
-            rm -- "$path" || { fail "kaldirilamadi: $path"; skipped=$((skipped + 1)); continue; }
-            say "kaldirildi        $name"
+            rm -- "$path" || { fail "could not remove: $path"; skipped=$((skipped + 1)); continue; }
+            say "removed          $name"
           fi
           removed=$((removed + 1))
         fi
       elif [ -n "$desired" ]; then
-        warn "$name: bu depoya ait olmayan symlink, dokunulmadi ($path)"
+        warn "$name: symlink not owned by this repo, left alone ($path)"
         skipped=$((skipped + 1))
       fi
       continue
     fi
 
     if [ -n "$desired" ]; then
-      warn "$name: gercek dosya/klasor var, dokunulmadi ($path)"
+      warn "$name: real file/directory exists, left alone ($path)"
       skipped=$((skipped + 1))
     fi
   done
@@ -302,13 +302,13 @@ apply_target() {
     if [ "$DRY" = 1 ]; then
       say "[dry-run] ln -s $src $path"
     else
-      ln -s "$src" "$path" || { fail "baglanamadi: $path"; skipped=$((skipped + 1)); continue; }
-      say "baglandi          $name"
+      ln -s "$src" "$path" || { fail "could not link: $path"; skipped=$((skipped + 1)); continue; }
+      say "linked           $name"
     fi
     created=$((created + 1))
   done
 
-  printf '  %-14s %s (%s yeni, %s kaldirilan, %s atlanan)\n' "$label" "$dir" "$created" "$removed" "$skipped"
+  printf '  %-14s %s (%s new, %s removed, %s skipped)\n' "$label" "$dir" "$created" "$removed" "$skipped"
   return 0
 }
 
@@ -319,7 +319,7 @@ list_target() {
   label="$2"
   printf '\n%s  (%s)\n' "$label" "$dir"
   if [ ! -d "$dir" ]; then
-    say "  (dizin yok)"
+    say "  (directory missing)"
     return 0
   fi
   found=0
@@ -334,7 +334,7 @@ list_target() {
         if [ -e "$tgt" ]; then
           printf '  %-28s -> %s\n' "$name" "$(rel_target "$tgt")"
         else
-          printf '  %-28s -> %s (KIRIK)\n' "$name" "$(rel_target "$tgt")"
+          printf '  %-28s -> %s (BROKEN)\n' "$name" "$(rel_target "$tgt")"
         fi
       else
         foreign=$((foreign + 1))
@@ -344,10 +344,10 @@ list_target() {
     fi
   done
   if [ "$found" = 0 ]; then
-    say "  (bu depodan bagli skill yok)"
+    say "  (no skills linked from this repo)"
   fi
   if [ "$foreign" != 0 ]; then
-    printf '  %s yabanci girdi (dokunulmuyor)\n' "$foreign"
+    printf '  %s foreign entries (left alone)\n' "$foreign"
   fi
 }
 
@@ -356,9 +356,9 @@ list_target() {
 case "$MODE" in
   list)
     if [ -f "$STATE/active" ]; then
-      say "Aktif profil: $(cat "$STATE/active")"
+      say "Active profile: $(cat "$STATE/active")"
     else
-      say "Aktif profil: (kayit yok)"
+      say "Active profile: (none recorded)"
     fi
     for t in "${TARGETS[@]}"; do
       list_target "${t%%|*}" "${t#*|}"
@@ -370,7 +370,7 @@ case "$MODE" in
   off)
     PROFILE="off"
     ENTRIES=()
-    say "Profil: off (tum baglantilar kaldirilacak)"
+    say "Profile: off (all links will be removed)"
     ;;
 
   apply)
@@ -381,7 +381,7 @@ esac
 if [ "${#ENTRIES[@]}" = 0 ]; then
   case "$MODE" in
     apply)
-      say "  (profilde skill yok)"
+      say "  (no skills in profile)"
       ;;
   esac
 fi
@@ -395,7 +395,7 @@ if [ "$DRY" != 1 ]; then
   printf '%s\n' "$PROFILE" > "$STATE/active"
 
   say ""
-  say "Aktif skill'ler:"
+  say "Active skills:"
   for t in "${TARGETS[@]}"; do
     list_target "${t%%|*}" "${t#*|}"
   done
@@ -403,11 +403,11 @@ fi
 
 if [ "$WARNINGS" != 0 ]; then
   say ""
-  say "$WARNINGS uyari var; ayrintilar yukarida."
+  say "$WARNINGS warnings; details above."
 fi
 
 say ""
-say "Degisikliklerin gecerli olmasi icin ajan oturumunu yeniden baslat."
+say "Restart the agent session for changes to take effect."
 if [ "$DRY" = 1 ]; then
-  say "(dry-run: hicbir sey degistirilmedi)"
+  say "  (dry-run: nothing was changed)"
 fi

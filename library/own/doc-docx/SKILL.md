@@ -11,9 +11,9 @@ metadata:
   adapted: true
 ---
 
-> Bu kopya `anthropics/skills` deposundan uyarlanmıştır (Apache-2.0).
-> Kaynak commit ve değişiklikler `SOURCE.md` dosyasında yazılıdır.
-> Bu makinede script'ler kurulum sırasında çalıştırılmaz.
+> This copy is adapted from the `anthropics/skills` repository (Apache-2.0).
+> The source commit and changes are recorded in `SOURCE.md`.
+> Scripts in this copy are not run during installation.
 
 # DOCX creation, editing, and analysis
 

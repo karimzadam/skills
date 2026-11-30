@@ -1,6 +1,6 @@
 # writing profile
-# Word/PDF belgeleri ve ajanlar için metin yazma.
-# Not: doc-docx içinde belgelenmiş bir python3 -c örneği var; SECURITY.md'ye bak.
+# Word/PDF documents and text for agents.
+# Note: doc-docx contains a documented python3 -c example; see SECURITY.md.
 own/doc-docx
 own/doc-pdf
 vendor/mattpocock/wait-what
