@@ -1,7 +1,9 @@
 # skills
 
-Tek kaynak: `~/Desktop/skills`. Profil değiştirince yalnız symlink'ler değişir;
-skill dosyaları kopyalanmaz, taşınmaz veya silinmez.
+Tek kaynak: bu depo. Profil değiştirince yalnız symlink'ler değişir;
+skill dosyaları kopyalanmaz, taşınmaz veya silinmez. Depo nerede durursa
+dursun script kendi konumunu bulur; aşağıdaki örneklerde `~/skills`
+kullanılıyor.
 
 ```text
 library/own/<skill>/SKILL.md      kendi ve uyarlanmış skill'ler
@@ -17,10 +19,81 @@ SECURITY.md                       statik inceleme sonuçları
 THIRD_PARTY_NOTICES.md            üçüncü taraf lisans ve kaynak kaydı
 ```
 
+## Kurulum
+
+Gereksinimler: `git` ve `bash` 3.2+. Linux ve macOS'ta çalışır; Windows'ta
+WSL kullan. Python, Node veya paket yöneticisi gerekmez.
+
+```sh
+git clone https://github.com/karimzadam/skills.git ~/skills
+cd ~/skills
+./skills-validate
+```
+
+Doğrulama temizse bir profil seç:
+
+```sh
+./skills-use coding
+```
+
+Bu komut yalnız symlink kurar; skill dosyalarını hedef dizinlere kopyalamaz.
+Hangi profilin nereye bağlandığını görmek için:
+
+```sh
+./skills-use --list
+```
+
+Ardından ajan oturumunu yeniden başlat. Çoğu araç skill listesini açılışta
+okur. Profil değiştirmek için aynı komutu yeni profille çalıştır; önceki
+profilin linkleri otomatik kaldırılır. Denemek için `--dry-run` ekle:
+
+```sh
+./skills-use --dry-run design
+```
+
+Kaldırmak için:
+
+```sh
+./skills-use --off
+```
+
+`--off` yalnız bu depoya işaret eden symlink'leri siler; gerçek dosya ve
+klasörlere dokunmaz. Depoyu tamamen silmek istersen sonra `rm -rf ~/skills`
+çalıştırabilirsin.
+
+### Kendi profilinizi yazmak
+
+`profiles/` altındaki dosyalar düz metindir; her satır `own/...` veya
+`vendor/...` ile başlayan bir skill yoludur. Boş satırlar ve `#` ile başlayan
+yorumlar yok sayılır. Yeni bir dosya ekleyip `./skills-use <ad>` ile
+etkinleştirebilirsin:
+
+```sh
+cp profiles/coding.txt profiles/benim.txt
+$EDITOR profiles/benim.txt
+./skills-use benim
+```
+
+`skills-use` profilin tamamını önce doğrular; tek satır bile hatalıysa hiçbir
+hedefte değişiklik yapmaz.
+
+### Güncelleme
+
+```sh
+cd ~/skills
+git pull
+./skills-validate
+```
+
+Symlink'ler aynı yolları gösterdiği için `git pull` sonrası yeniden bağlamak
+gerekmez; yalnız profil dosyası değiştiyse `./skills-use <ad>` çalıştır.
+Vendor skill'leri güncellemek için `./skills-vendor-update <kaynak> --commit
+<sha>` kullan ve çıkan diff'i incele.
+
 ## Hızlı kullanım
 
 ```sh
-cd ~/Desktop/skills
+cd ~/skills
 ./skills-validate
 ./skills-use coding          # coding profilini aç
 ./skills-use design          # UI / animasyon profili
@@ -34,8 +107,8 @@ listesini açılışta okur.
 
 ## Kullandığımız skill'ler
 
-Aktif profillere giren skill'ler. Kütüphanede 54 skill var; bunların 40'ı
-aşağıdaki profillerden birinde kullanılıyor, 14'ü pasif duruyor.
+Aktif profillere giren skill'ler. Kütüphanede 40 skill var ve tamamı
+aşağıdaki profillerden en az birinde kullanılıyor.
 
 ### `coding` — 14 skill
 
@@ -72,7 +145,7 @@ aşağıdaki profillerden birinde kullanılıyor, 14'ü pasif duruyor.
 - `vendor/emilkowalski/learn-taste`
 - `vendor/emilkowalski/mobile-native`
 - `vendor/emilkowalski/pick-ui-library`
-- `vendor/emilkowalski/emilkowalski-prototype`
+- `vendor/emilkowalski/prototype`
 - `vendor/emilkowalski/remove-animations`
 - `vendor/emilkowalski/review-animations`
 - `vendor/emilkowalski/write-swift`
@@ -94,21 +167,6 @@ aşağıdaki profillerden birinde kullanılıyor, 14'ü pasif duruyor.
 ### `meta` — 1 skill
 
 - `own/skill-authoring`
-
-### Kütüphanede pasif olan Matt Pocock skill'leri — 14
-
-Bunlar kurulu ama hiçbir profile otomatik eklenmedi:
-
-`ask-matt`, `grill-with-docs`, `implement-spec`,
-`improve-codebase-architecture`, `mattpocock-code-review`,
-`mattpocock-prototype`, `setup-matt-pocock-skills`, `mattpocock-tdd`, `triage`,
-`wayfinder`, `wizard`, `handoff`, `teach`, `to-questionnaire`.
-
-- `mattpocock-tdd` ve `mattpocock-code-review`, bizim `own/tdd` ve
-  `own/code-review` skill'lerinin alternatifidir; ikisini birden profile
-  koymuyoruz.
-- `wizard` `.env` ve GitHub secret yazdığı için bilinçli olarak pasif.
-- `setup-matt-pocock-skills` proje ayarı yazdığı için bilinçli olarak pasif.
 
 ## Profil kuralları
 
@@ -163,15 +221,19 @@ tarafında tut. Windows kabuğundan çalıştırma.
 | Kaynak | Skill sayısı | Lisans | Commit |
 |---|---|---|---|
 | `anthropics/skills` | 5 (own'a uyarlandı) | Apache-2.0 | `e4bb5d960d87126ff3b3a8af1a104b7db67560ba` |
-| `mattpocock/skills` | 27 | MIT | `9d775f407fb793553675fbe2c12749c89263825d` |
+| `mattpocock/skills` | 13 | MIT | `9d775f407fb793553675fbe2c12749c89263825d` |
 | `emilkowalski/skills` | 20 | MIT | `cdc447ac47ade70daa931b5134a56f9ba0b26e95` |
 
-Çakışan isimler kaynak önekiyle yeniden adlandırıldı:
+Vendor klasör adları kaynak adlarıyla aynı; isim çakışması yok. Kaynaktaki 27
+Matt Pocock skill'inden 13'ü tutuldu; 14'ü çıkarıldı:
 
-- `mattpocock-tdd`
-- `mattpocock-code-review`
-- `mattpocock-prototype`
-- `emilkowalski-prototype`
+- `tdd`, `code-review`, `prototype`: `own/tdd`, `own/code-review` ve
+  `emilkowalski/prototype` ile aynı işi yapıyor.
+- `wizard`, `setup-matt-pocock-skills`: `.env`, secret ve proje ayarı yazıyor.
+- `triage`, `wayfinder`, `implement-spec`: issue tracker ve `/to-spec` akışına
+  bağlı.
+- `ask-matt`, `grill-with-docs`, `improve-codebase-architecture`, `handoff`,
+  `teach`, `to-questionnaire`: kullanılmayan router ve yardımcı skill'ler.
 
 Her vendor skill'in yanında `SOURCE.md` var; kaynak commit, lisans, tarih ve
 değişiklik orada yazılı. Kaynak lisans dosyaları

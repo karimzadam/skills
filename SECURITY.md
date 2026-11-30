@@ -24,19 +24,24 @@ kullanır. Yine de bu iki skill'in etkinleştirilmesi kullanıcı kararıdır.
 ## Matt Pocock skill'leri
 
 Kaynak: `mattpocock/skills`, commit
-`9d775f407fb793553675fbe2c12749c89263825d`, MIT. 27 promoted skill alındı
-(`engineering` + `productivity`); `misc` ve `in-progress` alınmadı.
+`9d775f407fb793553675fbe2c12749c89263825d`, MIT. 27 promoted skill incelendi
+(`engineering` + `productivity`); `misc` ve `in-progress` alınmadı. 13 skill
+kütüphanede tutuldu.
 
-Tarama bulguları:
+Kütüphaneden çıkarılan 14 skill:
 
-- `wizard`: `.env`, GitHub secret ve kimlik değerleri yazmak için tasarlanmış.
-  Bu yüzden hiçbir profile eklenmedi. Kütüphanede durur, etkinleştirilmesi
-  ayrı kullanıcı kararıdır.
+- `tdd`, `code-review`, `prototype`: `own/tdd`, `own/code-review` ve
+  `emilkowalski/prototype` ile aynı işi yapıyor.
+- `wizard`: `.env`, GitHub secret ve kimlik değerleri yazmak için tasarlanmış;
+  riskli bulundu.
 - `setup-matt-pocock-skills`: proje ayarı ve issue tracker yapılandırması
-  yazar. Profilde değil.
-- `mattpocock-code-review` ve `mattpocock-tdd`: bizim `own/code-review` ve
-  `own/tdd` skill'lerinin alternatifi; ikisi birden profile konmuyor.
-- `git-guardrails-claude-code` ve diğer `misc` skill'leri alınmadı.
+  yazıyor.
+- `triage`, `wayfinder`, `implement-spec`: issue tracker ve `/to-spec` akışına
+  bağlı.
+- `ask-matt`, `grill-with-docs`, `improve-codebase-architecture`, `handoff`,
+  `teach`, `to-questionnaire`: kullanılmayan router ve yardımcı skill'ler.
+
+`git-guardrails-claude-code` ve diğer `misc` skill'leri alınmadı.
 
 Hiçbir Matt Pocock script'i kurulum sırasında çalıştırılmadı.
 

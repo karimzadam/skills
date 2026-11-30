@@ -16,7 +16,7 @@ vendor/emilkowalski/improve-animations
 vendor/emilkowalski/learn-taste
 vendor/emilkowalski/mobile-native
 vendor/emilkowalski/pick-ui-library
-vendor/emilkowalski/emilkowalski-prototype
+vendor/emilkowalski/prototype
 vendor/emilkowalski/remove-animations
 vendor/emilkowalski/review-animations
 vendor/emilkowalski/write-swift

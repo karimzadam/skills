@@ -26,11 +26,10 @@ change. Upstream script and reference files were not modified.
 - Commit: 9d775f407fb793553675fbe2c12749c89263825d
 - License: MIT
 - Taken: 2026-11-30
-- Scope: 27 promoted skills from `skills/engineering` and `skills/productivity`
+- Scope: 27 promoted skills reviewed from `skills/engineering` and
+  `skills/productivity`; 13 included
 
-Renamed on collision: `tdd` → `mattpocock-tdd`, `code-review` →
-`mattpocock-code-review`, `prototype` → `mattpocock-prototype`. All other
-folder names are unchanged. `LICENSE` is kept at
+Folder names match upstream. `LICENSE` is kept at
 `library/vendor/mattpocock/LICENSE`.
 
 ## emilkowalski/skills
@@ -41,6 +40,5 @@ folder names are unchanged. `LICENSE` is kept at
 - Taken: 2026-11-30
 - Scope: all 20 skills
 
-Renamed on collision: `prototype` → `emilkowalski-prototype`. All other folder
-names are unchanged. `LICENSE` is kept at
+Folder names match upstream. `LICENSE` is kept at
 `library/vendor/emilkowalski/LICENSE`.

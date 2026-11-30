@@ -52,9 +52,9 @@ Claude Code `~/.claude/CLAUDE.md`, Gemini CLI `~/.gemini/GEMINI.md`
 | `docs` | `doc-pdf`, `doc-docx`, `doc-pptx`, `doc-xlsx` | Belge biçimleriyle çalışma |
 | `meta` | `skill-authoring` | Yeni skill yazma ve değerlendirme |
 
-Etkin profildeki tam liste için `~/Desktop/skills/skills-use --list`. Kütüphanede
-profil dışında duran vendor skill'leri vardır; profile eklenmedikçe
-kullanılmaz.
+Etkin profildeki tam liste için `~/Desktop/skills/skills-use --list`. Profil
+dosyalarındaki skill'lerin tamamı kütüphanede kuruludur; profile eklenmedikçe
+hiçbiri etkinleşmez.
 
 ## Skill desteği olmayan araçlar
 
