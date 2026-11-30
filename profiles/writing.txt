@@ -1,0 +1,7 @@
+# writing profile
+# Word/PDF belgeleri ve ajanlar için metin yazma.
+# Not: doc-docx içinde belgelenmiş bir python3 -c örneği var; SECURITY.md'ye bak.
+own/doc-docx
+own/doc-pdf
+vendor/mattpocock/wait-what
+vendor/mattpocock/writing-for-agents

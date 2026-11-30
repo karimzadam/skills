@@ -1,0 +1,8 @@
+# docs profile
+# Belge biçimleriyle çalışma: PDF, Word, sunum, tablo.
+# Not: doc-docx ve doc-pptx içinde belgelenmiş python3 -c örnekleri var;
+# etkinleştirmeden önce SECURITY.md'ye bak.
+own/doc-pdf
+own/doc-docx
+own/doc-pptx
+own/doc-xlsx

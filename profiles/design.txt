@@ -1,0 +1,22 @@
+# design profile
+# Emil Kowalski'nin UI, animasyon ve etkileşim skill'leri.
+vendor/emilkowalski/animate
+vendor/emilkowalski/animate-expo
+vendor/emilkowalski/animation-performance
+vendor/emilkowalski/animation-vocabulary
+vendor/emilkowalski/apple-design
+vendor/emilkowalski/ask-emil
+vendor/emilkowalski/ask-sonner
+vendor/emilkowalski/break-ui
+vendor/emilkowalski/choreograph
+vendor/emilkowalski/emil-design-eng
+vendor/emilkowalski/find-animation-opportunities
+vendor/emilkowalski/gestures
+vendor/emilkowalski/improve-animations
+vendor/emilkowalski/learn-taste
+vendor/emilkowalski/mobile-native
+vendor/emilkowalski/pick-ui-library
+vendor/emilkowalski/emilkowalski-prototype
+vendor/emilkowalski/remove-animations
+vendor/emilkowalski/review-animations
+vendor/emilkowalski/write-swift

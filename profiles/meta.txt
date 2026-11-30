@@ -1,0 +1,3 @@
+# meta profile
+# Skill yazma ve değerlendirme.
+own/skill-authoring

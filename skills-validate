@@ -1,0 +1,255 @@
+#!/usr/bin/env bash
+# skills-validate - check skill frontmatter, names, descriptions, profiles and
+# vendor metadata. Read-only; exits 1 when any ERROR is found.
+#
+# Portable: bash 3.2+, Linux and macOS.
+
+set -u
+
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd -P)
+ROOT="${SKILLS_ROOT:-$SCRIPT_DIR}"
+LIBRARY="$ROOT/library"
+PROFILES="$ROOT/profiles"
+LOCK="$ROOT/vendor.lock"
+
+ERR=0
+WARN=0
+SKILLS=0
+NAMES=""
+
+ok()   { printf 'OK     %s\n' "$*"; }
+warn() { printf 'WARN   %s\n' "$*"; WARN=$((WARN + 1)); }
+bad()  { printf 'ERROR  %s\n' "$*"; ERR=$((ERR + 1)); }
+
+# Read one frontmatter field. Supports "key: value" and folded "key: >".
+field() {
+  awk -v key="$1" '
+    NR == 1 {
+      line = $0
+      sub(/\r$/, "", line)
+      if (line != "---") exit 3
+      next
+    }
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      if (line == "---") { if (block) { print val; done = 1 } ; exited = 1; exit 0 }
+      if (block) {
+        if (line ~ /^[ \t]+/) { sub(/^[ \t]+/, "", line); val = val " " line; next }
+        print val
+        done = 1
+        exited = 1
+        exit 0
+      }
+      if (line ~ "^" key "[ \t]*:") {
+        sub("^" key "[ \t]*:[ \t]*", "", line)
+        if (line ~ /^[>|]/) { block = 1; val = ""; next }
+        gsub(/^["\047]|["\047]$/, "", line)
+        print line
+        done = 1
+        exited = 1
+        exit 0
+      }
+    }
+    END { if (block && !done) print val }
+  ' "$2"
+}
+
+# Simple "Key: value" lookup for SOURCE.md.
+kv() {
+  awk -v key="$1" '
+    index($0, key ":") == 1 {
+      line = $0
+      sub("^" key ":[ \t]*", "", line)
+      sub(/\r$/, "", line)
+      print line
+      exit 0
+    }
+  ' "$2"
+}
+
+has_trigger() {
+  printf '%s' "$1" | grep -Eiq "(^|[[:space:]])(use (this|when|for|only)|only when|when (the user|you|working|asked|a task)|trigger|ask|build|review|reviews|find|create|improve|remove|diagnose|plan|write|teach|move|turn|scan|coordinate|make|try|get|set up|setup|implement|suggest|explain|pick|interview|generate|audit|survey|track|manage|design|animate|conduct|break|stop|kullan|gerekti|olduğunda|oldugunda|için|icin)([[:space:].]|$)"
+}
+
+# Validate SOURCE.md. required=required for vendor, optional for own derivatives.
+check_source() {
+  rel="$1"
+  dir="$2"
+  required="$3"
+  srcmd="$dir/SOURCE.md"
+
+  if [ ! -f "$srcmd" ]; then
+    if [ "$required" = "required" ]; then
+      bad "$rel: SOURCE.md yok (vendor skill)"
+    fi
+    return 0
+  fi
+
+  url=$(kv URL "$srcmd")
+  commit=$(kv Commit "$srcmd")
+  lic=$(kv License "$srcmd")
+  date=$(kv Date "$srcmd")
+  path=$(kv Path "$srcmd")
+
+  [ -n "$url" ]    || bad "$rel: SOURCE.md URL bos"
+  [ -n "$commit" ] || bad "$rel: SOURCE.md Commit bos"
+  [ -n "$path" ]   || bad "$rel: SOURCE.md Path bos"
+  [ -n "$date" ]   || warn "$rel: SOURCE.md Date bos"
+
+  case "$(printf '%s' "$commit" | tr '[:upper:]' '[:lower:]')" in
+    ""|main|master|head|latest|*"*"*)
+      bad "$rel: Commit sabitlenmemis: '$commit'"
+      ;;
+  esac
+
+  case "$(printf '%s' "$lic" | tr '[:upper:]' '[:lower:]')" in
+    ""|unknown|belirsiz) bad "$rel: lisans belirsiz veya bos" ;;
+  esac
+
+  case "$rel" in
+    library/vendor/*)
+      vendpath=${rel#library/}
+      lockline=$(awk -F'|' -v p="$vendpath" '
+        /^[ \t]*#/ { next }
+        {
+          q = $1
+          gsub(/^[ \t]+|[ \t]+$/, "", q)
+          if (q == p) { print; exit }
+        }
+      ' "$LOCK" 2>/dev/null)
+
+      if [ -z "$lockline" ]; then
+        bad "$rel: vendor.lock'ta kayit yok ($vendpath)"
+      else
+        lockcommit=$(printf '%s' "$lockline" | awk -F'|' '{ gsub(/^[ \t]+|[ \t]+$/, "", $3); print $3 }')
+        if [ "$lockcommit" != "$commit" ]; then
+          bad "$rel: SOURCE.md Commit ($commit) ile vendor.lock ($lockcommit) uyusmuyor"
+        fi
+      fi
+      ;;
+  esac
+}
+
+check_frontmatter() {
+  file="$1"
+  dir=$(dirname "$file")
+  base=$(basename "$dir")
+  rel=${dir#"$ROOT"/}
+  SKILLS=$((SKILLS + 1))
+
+  first=$(head -n 1 "$file" | tr -d '\r')
+  if [ "$first" != "---" ]; then
+    bad "$rel: dosya '---' ile baslamiyor (frontmatter yok)"
+    return
+  fi
+  if ! awk 'NR == 1 { next } $0 == "---" { found = 1; exit } END { exit !found }' "$file"; then
+    bad "$rel: frontmatter kapanisi yok"
+    return
+  fi
+
+  name=$(field name "$file")
+  desc=$(field description "$file")
+
+  if [ -z "$name" ]; then
+    bad "$rel: 'name' bos"
+  else
+    if [ "$name" != "$base" ]; then
+      bad "$rel: name '$name' klasor adi '$base' ile ayni degil"
+    fi
+    if ! printf '%s' "$name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+      bad "$rel: name kebab-case degil: $name"
+    fi
+    if printf '%s\n' "$NAMES" | grep -qxF "$name"; then
+      bad "$rel: ayni name baska bir skill'de de var: $name"
+    else
+      NAMES="$NAMES$name
+"
+    fi
+  fi
+
+  if [ -z "$desc" ]; then
+    bad "$rel: 'description' bos"
+  else
+    if [ "${#desc}" -lt 25 ]; then
+      warn "$rel: description cok kisa (${#desc} karakter)"
+    fi
+    if ! has_trigger "$desc"; then
+      warn "$rel: description ne zaman tetiklenecegini soylemiyor"
+    fi
+  fi
+
+  case "$rel" in
+    library/vendor/*) check_source "$rel" "$dir" required ;;
+    *)                check_source "$rel" "$dir" optional ;;
+  esac
+}
+
+check_profiles() {
+  [ -d "$PROFILES" ] || return 0
+  for file in "$PROFILES"/*.txt; do
+    [ -e "$file" ] || continue
+    pname=$(basename "$file")
+    seen=""
+    lineno=0
+    perr=0
+    while IFS= read -r raw || [ -n "$raw" ]; do
+      lineno=$((lineno + 1))
+      line=$(printf '%s' "$raw" | tr -d '\r')
+      line=$(printf '%s' "$line" | sed 's/#.*$//')
+      line=$(printf '%s' "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+      [ -z "$line" ] && continue
+
+      case "$line" in
+        own/*|vendor/*) ;;
+        *) bad "$pname:$lineno: yol own/ veya vendor/ ile baslamali: $line"; perr=1; continue ;;
+      esac
+
+      case "$line" in
+        *..*) bad "$pname:$lineno: '..' kullanilamaz: $line"; perr=1; continue ;;
+      esac
+
+      if [ ! -f "$LIBRARY/$line/SKILL.md" ]; then
+        bad "$pname:$lineno: skill yok: library/$line"
+        perr=1
+        continue
+      fi
+
+      key=$(basename "$line" | tr '[:upper:]' '[:lower:]')
+      case " $seen " in
+        *" $key "*) bad "$pname:$lineno: ayni isim iki kez: $(basename "$line")"; perr=1 ;;
+        *) seen="$seen $key" ;;
+      esac
+    done < "$file"
+
+    if [ "$perr" = 0 ]; then
+      ok "$pname"
+    fi
+  done
+}
+
+# ---------------------------------------------------------------- run
+
+if [ ! -d "$LIBRARY" ]; then
+  bad "library dizini yok: $LIBRARY"
+  printf '\n%d hata, %d uyari\n' "$ERR" "$WARN"
+  exit 1
+fi
+
+find "$LIBRARY" -name SKILL.md -type f | sort | while IFS= read -r f; do
+  printf '%s\n' "$f"
+done > /tmp/skills-validate-list.$$ 2>/dev/null
+
+while IFS= read -r file; do
+  [ -n "$file" ] && check_frontmatter "$file"
+done < /tmp/skills-validate-list.$$
+rm -f /tmp/skills-validate-list.$$
+
+check_profiles
+
+printf '\n%d skill, %d hata, %d uyari\n' "$SKILLS" "$ERR" "$WARN"
+if [ "$ERR" = 0 ]; then
+  printf 'Sorun yok.\n'
+  exit 0
+fi
+exit 1

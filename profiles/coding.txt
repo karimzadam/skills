@@ -1,0 +1,16 @@
+# coding profile
+# Günlük kod işleri. Matt Pocock setinden seçilmiş parçalar.
+own/tdd
+own/code-review
+vendor/mattpocock/codebase-design
+vendor/mattpocock/diagnosing-bugs
+vendor/mattpocock/domain-modeling
+vendor/mattpocock/grill-me
+vendor/mattpocock/grilling
+vendor/mattpocock/implement
+vendor/mattpocock/pr
+vendor/mattpocock/research
+vendor/mattpocock/retro
+vendor/mattpocock/to-spec
+vendor/mattpocock/to-tickets
+vendor/mattpocock/writing-for-agents

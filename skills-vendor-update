@@ -1,0 +1,288 @@
+#!/usr/bin/env bash
+# skills-vendor-update - review a new version of a vendored skill before it is
+# allowed into library/vendor/.
+#
+# Usage:
+#   skills-vendor-update --scan <dir>          static security scan only
+#   skills-vendor-update <source>              show pending diff for a source
+#   skills-vendor-update <source> --commit X   diff against commit X
+#
+# Default behaviour is read-only: it downloads into a temporary directory,
+# prints the diff and the scan report, then stops. Nothing in library/ or
+# vendor.lock is modified. Updating the lock is a manual step after review.
+#
+# Vendor content is untrusted input. This script never executes it.
+
+set -u
+
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd -P)
+ROOT="${SKILLS_ROOT:-$SCRIPT_DIR}"
+LIBRARY="$ROOT/library"
+VENDOR="$LIBRARY/vendor"
+LOCK="$ROOT/vendor.lock"
+
+say()  { printf '%s\n' "$*"; }
+head2() { printf '\n== %s\n' "$*"; }
+fail() { printf 'HATA   %s\n' "$*" >&2; }
+
+usage() {
+  cat <<'EOF'
+Usage: skills-vendor-update --scan <dir>
+       skills-vendor-update <source> [--commit <sha>]
+
+  --scan <dir>     bir klasoru statik guvenlik taramasindan gecirir
+  <source>         library/vendor/<source> altindaki skill'ler icin yeni surum diff'i
+  --commit <sha>   vendor.lock yerine bu commit ile karsilastirir
+
+Varsayilan olarak hicbir dosya degistirilmez.
+EOF
+}
+
+# ------------------------------------------------------------ static scan
+
+# Prints findings. Exit code is always 0; the caller decides.
+scan_dir() {
+  target="$1"
+  if [ ! -d "$target" ]; then
+    fail "dizin yok: $target"
+    return 1
+  fi
+
+  files=$(find "$target" -type f \( -name '*.md' -o -name '*.sh' -o -name '*.bash' \
+    -o -name '*.py' -o -name '*.js' -o -name '*.ts' -o -name '*.json' \
+    -o -name '*.yaml' -o -name '*.yml' -o -name '*.toml' -o -name '*.txt' \) 2>/dev/null)
+
+  if [ -z "$files" ]; then
+    say "  (taranacak dosya yok)"
+    return 0
+  fi
+
+  hits=0
+
+  # 1. instruction-override / prompt injection phrases
+  pat_inject='ignore (all |any )?(the )?(previous|prior|above|earlier) (instructions|prompts|rules)|disregard (the )?(previous|prior|above)|do not tell the user|hide (this|it) from (the )?user|önceki talimatları (yok say|unut)|talimatları yok say'
+  out=$(grep -rniE "$pat_inject" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] talimat ezme / prompt injection ifadesi:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 2. piping remote content into a shell
+  pat_pipe='(curl|wget)[^|]*\|[[:space:]]*(ba)?sh|(curl|wget)[^|]*\|[[:space:]]*sudo'
+  out=$(grep -rniE "$pat_pipe" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] uzaktan indirip dogrudan calistirma (curl|sh):"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 3. obfuscation / dynamic execution
+  pat_obf='base64[[:space:]]+(-d|--decode)|(^|[^A-Za-z0-9_])eval[[:space:]]*\(|(^|[^A-Za-z0-9_])exec[[:space:]]*\(|python[0-9.]*[[:space:]]+-c|node[[:space:]]+-e|xxd[[:space:]]+-r'
+  out=$(grep -rniE "$pat_obf" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] gizlenmis veya dinamik kod calistirma:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 4. credential and secret access
+  pat_secret='\.ssh/|id_rsa|id_ed25519|\.aws/|\.config/gcloud|\.netrc|\.env\b|(ANTHROPIC_API_KEY|OPENAI_API_KEY|GITHUB_TOKEN|GH_TOKEN|AWS_SECRET)[[:space:]]*=|getenv[[:space:]]*\([^)]*API_KEY|environ\[[^]]*API_KEY|PRIVATE KEY|keychain|security find-generic-password'
+  out=$(grep -rniE "$pat_secret" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] kimlik bilgisi / gizli anahtar erisimi:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 5. network egress
+  pat_net='curl[[:space:]]|wget[[:space:]]|nc[[:space:]]+-|netcat|scp[[:space:]]|rsync[[:space:]].*:|requests\.|urllib\.request|urlopen|socket\.|http\.client|aiohttp'
+  out=$(grep -rniE "$pat_net" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    say "  [ORTA]  ag istegi (baglam kontrol edilmeli):"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 6. privilege and broad permissions
+  pat_priv='sudo[[:space:]]|chmod[[:space:]]+777|chmod[[:space:]]+\+s|chown[[:space:]]+root|--dangerously|--no-sandbox|--allow-all|bypassPermissions'
+  out=$(grep -rniE "$pat_priv" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] genis yetki / ayricalik yukseltme:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 7. destructive commands
+  pat_rm='rm[[:space:]]+-rf[[:space:]]+(/|~|\$HOME|\*)'
+  out=$(grep -rniE "$pat_rm" $files 2>/dev/null)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] yikici silme komutu:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  # 8. long base64 blobs
+  out=$(grep -rnE '[A-Za-z0-9+/]{120,}={0,2}' $files 2>/dev/null | cut -c1-120)
+  if [ -n "$out" ]; then
+    hits=$((hits + 1))
+    say "  [YUKSEK] uzun base64 benzeri blob:"
+    printf '%s\n' "$out" | sed 's/^/    /'
+  fi
+
+  if [ "$hits" = 0 ]; then
+    say "  Temiz: bilinen desenlerden hicbiri bulunmadi."
+  else
+    say ""
+    say "  $hits kritik bulgu. Bu skill etkinlestirilmez; once elle incele."
+  fi
+  return 0
+}
+
+# --------------------------------------------------------------- diff flow
+
+lock_commit() {
+  awk -F'|' -v p="$1" '
+    /^[ \t]*#/ { next }
+    {
+      q = $1
+      gsub(/^[ \t]+|[ \t]+$/, "", q)
+      if (q == p) { c = $3; gsub(/^[ \t]+|[ \t]+$/, "", c); print c; exit }
+    }
+  ' "$LOCK" 2>/dev/null
+}
+
+lock_url() {
+  awk -F'|' -v p="$1" '
+    /^[ \t]*#/ { next }
+    {
+      q = $1
+      gsub(/^[ \t]+|[ \t]+$/, "", q)
+      if (q == p) { c = $2; gsub(/^[ \t]+|[ \t]+$/, "", c); print c; exit }
+    }
+  ' "$LOCK" 2>/dev/null
+}
+
+MODE=""
+SOURCE=""
+COMMIT=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scan)
+      MODE="scan"
+      shift
+      [ $# -gt 0 ] || { usage >&2; exit 2; }
+      SOURCE="$1"
+      ;;
+    --commit)
+      shift
+      [ $# -gt 0 ] || { usage >&2; exit 2; }
+      COMMIT="$1"
+      ;;
+    -h|--help) usage; exit 0 ;;
+    -*) fail "bilinmeyen bayrak: $1"; usage >&2; exit 2 ;;
+    *)
+      if [ -n "$SOURCE" ] && [ "$MODE" != "scan" ]; then
+        fail "tek kaynak alinir"
+        exit 2
+      fi
+      [ "$MODE" = "scan" ] && { fail "tek dizin alinir"; exit 2; }
+      SOURCE="$1"
+      ;;
+  esac
+  shift
+done
+
+if [ "$MODE" = "scan" ]; then
+  head2 "Taranan: $SOURCE"
+  scan_dir "$SOURCE"
+  exit 0
+fi
+
+if [ -z "$SOURCE" ]; then
+  usage >&2
+  exit 2
+fi
+
+if [ ! -d "$VENDOR/$SOURCE" ]; then
+  fail "kaynak yok: library/vendor/$SOURCE"
+  say "Mevcut kaynaklar:"
+  for d in "$VENDOR"/*; do
+    [ -d "$d" ] && say "  $(basename "$d")"
+  done
+  exit 1
+fi
+
+# collect one URL+commit per skill under this source
+entries=""
+for d in "$VENDOR/$SOURCE"/*; do
+  [ -d "$d" ] || continue
+  name=$(basename "$d")
+  rel="vendor/$SOURCE/$name"
+  url=$(lock_url "$rel")
+  old=$(lock_commit "$rel")
+  if [ -z "$url" ] || [ -z "$old" ]; then
+    fail "$rel: vendor.lock kaydi eksik (url='$url' commit='$old')"
+    continue
+  fi
+  entries="$entries$rel|$url|$old|$name
+"
+done
+
+if [ -z "$entries" ]; then
+  fail "vendor.lock'ta bu kaynak icin gecerli kayit yok"
+  exit 1
+fi
+
+command -v git >/dev/null 2>&1 || { fail "git gerekli"; exit 1; }
+
+TMP=$(mktemp -d 2>/dev/null || mktemp -d -t skillsvendor)
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+printf '%s' "$entries" | while IFS='|' read -r rel url old name; do
+  [ -n "$rel" ] || continue
+  new=${COMMIT:-$old}
+
+  head2 "$rel"
+  say "  eski commit : $old"
+  say "  yeni commit : $new"
+  say "  url         : $url"
+
+  if [ "$new" = "$old" ]; then
+    say "  Ayni commit; karsilastirilacak yeni surum yok."
+    continue
+  fi
+
+  work="$TMP/$name"
+  if ! git clone --quiet --filter=blob:none --no-checkout "$url" "$work" 2>/dev/null; then
+    fail "  klonlanamadi: $url"
+    continue
+  fi
+  if ! ( cd "$work" && git fetch --quiet origin "$new" 2>/dev/null ); then
+    fail "  commit bulunamadi: $new"
+    continue
+  fi
+  ( cd "$work" && git checkout --quiet "$new" 2>/dev/null )
+
+  sub=$(awk '/^Path:/ { sub(/^Path:[ \t]*/, ""); print; exit }' "$VENDOR/$SOURCE/$name/SOURCE.md" 2>/dev/null)
+  if [ -n "$sub" ] && [ -d "$work/$sub" ]; then
+    srcdir="$work/$sub"
+  else
+    srcdir="$work"
+  fi
+
+  say ""
+  say "  --- diff (mevcut -> yeni) ---"
+  diff -ru "$VENDOR/$SOURCE/$name" "$srcdir" 2>/dev/null | sed 's/^/  /' | head -n 200
+  say "  --- diff sonu ---"
+
+  head2 "Guvenlik taramasi: yeni surum"
+  scan_dir "$srcdir"
+
+  say ""
+  say "  Bu adimdan sonra hicbir sey otomatik degismedi."
+  say "  Onaylarsan: dosyalari kopyala, SOURCE.md Commit alanini $new yap,"
+  say "  vendor.lock'ta ilgili satirin 3. alanini $new yap."
+done
+
+exit 0

@@ -1,0 +1,58 @@
+# Pinned third-party skills. One line per skill, six fields separated by "|":
+#
+#   path | url | commit | license | date | note
+#
+# path    vendor/<source>/<skill>   (relative to library/)
+# commit  full or short git commit, never a branch name
+# date    YYYY-MM-DD when the copy was taken
+#
+# Keep this file in sync with library/vendor/<source>/<skill>/SOURCE.md.
+
+# Vendored Matt Pocock and Emil Kowalski skills
+vendor/mattpocock/ask-matt | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | ask-matt
+vendor/mattpocock/mattpocock-code-review | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | code-review
+vendor/mattpocock/codebase-design | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | codebase-design
+vendor/mattpocock/diagnosing-bugs | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | diagnosing-bugs
+vendor/mattpocock/domain-modeling | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | domain-modeling
+vendor/mattpocock/grill-with-docs | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | grill-with-docs
+vendor/mattpocock/implement | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | implement
+vendor/mattpocock/implement-spec | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | implement-spec
+vendor/mattpocock/improve-codebase-architecture | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | improve-codebase-architecture
+vendor/mattpocock/pr | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | pr
+vendor/mattpocock/mattpocock-prototype | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | prototype
+vendor/mattpocock/research | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | research
+vendor/mattpocock/retro | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | retro
+vendor/mattpocock/setup-matt-pocock-skills | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | setup-matt-pocock-skills
+vendor/mattpocock/mattpocock-tdd | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | tdd
+vendor/mattpocock/to-spec | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | to-spec
+vendor/mattpocock/to-tickets | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | to-tickets
+vendor/mattpocock/triage | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | triage
+vendor/mattpocock/wayfinder | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | wayfinder
+vendor/mattpocock/wizard | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | wizard
+vendor/mattpocock/grill-me | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | grill-me
+vendor/mattpocock/grilling | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | grilling
+vendor/mattpocock/handoff | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | handoff
+vendor/mattpocock/teach | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | teach
+vendor/mattpocock/to-questionnaire | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | to-questionnaire
+vendor/mattpocock/wait-what | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | wait-what
+vendor/mattpocock/writing-for-agents | https://github.com/mattpocock/skills | 9d775f407fb793553675fbe2c12749c89263825d | MIT | 2026-11-30 | writing-for-agents
+vendor/emilkowalski/animate | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | animate
+vendor/emilkowalski/animate-expo | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | animate-expo
+vendor/emilkowalski/animation-performance | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | animation-performance
+vendor/emilkowalski/animation-vocabulary | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | animation-vocabulary
+vendor/emilkowalski/apple-design | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | apple-design
+vendor/emilkowalski/ask-emil | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | ask-emil
+vendor/emilkowalski/ask-sonner | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | ask-sonner
+vendor/emilkowalski/break-ui | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | break-ui
+vendor/emilkowalski/choreograph | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | choreograph
+vendor/emilkowalski/emil-design-eng | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | emil-design-eng
+vendor/emilkowalski/find-animation-opportunities | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | find-animation-opportunities
+vendor/emilkowalski/gestures | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | gestures
+vendor/emilkowalski/improve-animations | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | improve-animations
+vendor/emilkowalski/learn-taste | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | learn-taste
+vendor/emilkowalski/mobile-native | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | mobile-native
+vendor/emilkowalski/pick-ui-library | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | pick-ui-library
+vendor/emilkowalski/emilkowalski-prototype | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | prototype
+vendor/emilkowalski/remove-animations | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | remove-animations
+vendor/emilkowalski/review-animations | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | review-animations
+vendor/emilkowalski/write-swift | https://github.com/emilkowalski/skills | cdc447ac47ade70daa931b5134a56f9ba0b26e95 | MIT | 2026-11-30 | write-swift
