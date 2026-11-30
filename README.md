@@ -5,19 +5,19 @@ One repository of skill profiles, symlinked into agent tools.
 ## Install
 
 ```sh
-git clone https://github.com/karimzadam/skills.git ~/skills
-cd ~/skills
-./skills-validate
-./skills-use coding
+git clone https://github.com/karimzadam/skills.git ~/skills && ~/skills/skills-use coding
 ```
 
+That is the whole install: clone, validate the profile, link the skills.
 Restart your agent session afterwards.
 
+Switch profile later:
+
 ```sh
-./skills-use design          # switch profile
-./skills-use --dry-run design
-./skills-use --list          # show current links
-./skills-use --off           # remove links
+~/skills/skills-use design
+~/skills/skills-use --dry-run design
+~/skills/skills-use --list
+~/skills/skills-use --off
 ```
 
 Only symlinks are created. Skill files are never copied, and real files or
@@ -50,12 +50,6 @@ foreign symlinks are never touched.
 ### meta — 1
 
 `skill-authoring`
-
-## Add a skill
-
-Place it in `library/own/<name>/SKILL.md`, or a pinned vendor copy in
-`library/vendor/<source>/<name>/`. Then add its path to a profile file, one
-line per skill, and run `./skills-use <profile>`.
 
 ## Details
 
